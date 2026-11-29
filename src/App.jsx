@@ -3933,11 +3933,25 @@ const readStoredUser = () => {
 };
 
 function App() {
-  const [authUser, setAuthUser] = useState(() =>
-    localStorage.getItem(AUTH_TOKEN_KEY) ? readStoredUser() : null
-  );
+  const [authUser, setAuthUser] = useState(() => {
+    const token = localStorage.getItem(AUTH_TOKEN_KEY);
+    const user = readStoredUser();
+    if (token && String(user?.role || "").toUpperCase() === "SUPPORT") {
+      return user;
+    }
+
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    localStorage.removeItem(AUTH_USER_KEY);
+    return null;
+  });
 
   const handleLoggedIn = (token, user) => {
+    if (String(user?.role || "").toUpperCase() !== "SUPPORT") {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+      localStorage.removeItem(AUTH_USER_KEY);
+      setAuthUser(null);
+      return;
+    }
     localStorage.setItem(AUTH_TOKEN_KEY, token);
     localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
     setAuthUser(user);
