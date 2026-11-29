@@ -30,6 +30,10 @@ export default function Login({ onLoggedIn }) {
     try {
       setLoading(true);
       const res = await identifyAuthMethod(identifier.trim());
+      if (String(res.data?.role || "").toUpperCase() !== "SUPPORT") {
+        setError("Only SUPPORT users can access this dashboard.");
+        return;
+      }
       setMasked(res.data?.masked || "");
       setPasswordAvailable(Boolean(res.data?.availableMethods?.password));
       setOtpAvailable(Boolean(res.data?.availableMethods?.otp));
@@ -44,6 +48,10 @@ export default function Login({ onLoggedIn }) {
   const finishLogin = (res) => {
     if (!res?.token || !res?.user) {
       setError("Login failed. Please try again.");
+      return;
+    }
+    if (String(res.user.role || "").toUpperCase() !== "SUPPORT") {
+      setError("Only SUPPORT users can access this dashboard.");
       return;
     }
     onLoggedIn(res.token, res.user);

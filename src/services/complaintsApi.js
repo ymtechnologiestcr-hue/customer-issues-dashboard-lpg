@@ -23,22 +23,22 @@ api.interceptors.request.use((config) => {
 
 // --- Auth ---------------------------------------------------------------
 export const identifyAuthMethod = async (identifier) => {
-  const response = await api.post("/auth/identify", { identifier });
+  const response = await api.post("/auth/support/identify", { identifier });
   return response.data;
 };
 
 export const loginWithPassword = async (identifier, password) => {
-  const response = await api.post("/auth/login/password", { identifier, password });
+  const response = await api.post("/auth/support/login/password", { identifier, password });
   return response.data;
 };
 
 export const requestOtp = async (identifier) => {
-  const response = await api.post("/auth/login/otp/request", { identifier });
+  const response = await api.post("/auth/support/login/otp/request", { identifier });
   return response.data;
 };
 
 export const verifyOtp = async (identifier, otp) => {
-  const response = await api.post("/auth/login/otp/verify", { identifier, otp });
+  const response = await api.post("/auth/support/login/otp/verify", { identifier, otp });
   return response.data;
 };
 
