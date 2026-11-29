@@ -1631,10 +1631,11 @@ function Dashboard({ authUser, onSignOut }) {
     }
 
     // Prepare CSV header
-    const headers = ["Date", "Driver", "Customer", "Consumer number", "Item Name", "Quantity", "Settlement", "OTP", "Status", "Sent At"];
+    const headers = ["S.No", "Date", "Driver", "Customer", "Consumer number", "Item Name", "Quantity", "Settlement", "OTP", "Status", "Sent At"];
     
     // Prepare CSV rows
-    const rows = iocOtps.map((item) => [
+    const rows = iocOtps.map((item, index) => [
+      index + 1,
       item.created_at_formatted || "",
       item.driver_name || "-",
       item.customer_name || "-",
@@ -1648,7 +1649,7 @@ function Dashboard({ authUser, onSignOut }) {
     ]);
 
     // Combine headers and rows
-    const csvContent = [
+    const csvContent = "\uFEFF" + [
       headers.map((h) => `"${h}"`).join(","),
       ...rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")),
     ].join("\n");
@@ -1679,8 +1680,9 @@ function Dashboard({ authUser, onSignOut }) {
         setErrorMessage("No sales data to export.");
         return;
       }
-      headers = ["Sale ID", "Date", "Customer Name", "Consumer #", "Driver", "Items", "Total Qty", "Amount (₹)", "Payment Method", "Settlement", "Status"];
-      rows = items.map((r) => [
+      headers = ["S.No", "Sale ID", "Date", "Customer Name", "Consumer #", "Driver", "Items", "Total Qty", "Amount (₹)", "Payment Method", "Settlement", "Status"];
+      rows = items.map((r, index) => [
+        index + 1,
         r.id,
         r.date_formatted || "",
         r.customer_name || "-",
@@ -1748,8 +1750,9 @@ function Dashboard({ authUser, onSignOut }) {
         setErrorMessage("No OTP data to export.");
         return;
       }
-      headers = ["Date", "Driver", "Customer", "Consumer #", "Item", "Quantity", "Settlement", "OTP", "Status"];
-      rows = items.map((r) => [
+      headers = ["S.No", "Date", "Driver", "Customer", "Consumer #", "Item", "Quantity", "Settlement", "OTP", "Status"];
+      rows = items.map((r, index) => [
+        index + 1,
         r.date_formatted || "",
         r.driver_name || "-",
         r.customer_name || "-",
@@ -1762,7 +1765,7 @@ function Dashboard({ authUser, onSignOut }) {
       ]);
     }
 
-    const csvContent = [
+    const csvContent = "\uFEFF" + [
       headers.map((h) => `"${h}"`).join(","),
       ...rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")),
     ].join("\n");
@@ -3217,6 +3220,7 @@ function Dashboard({ authUser, onSignOut }) {
                 <table className="ioc-table">
                   <thead>
                     <tr>
+                      <th>S.No</th>
                       <th>Time</th>
                       <th>Driver</th>
                       <th>Customer</th>
@@ -3233,21 +3237,22 @@ function Dashboard({ authUser, onSignOut }) {
                   <tbody>
                     {iocOtpsLoading ? (
                       <tr>
-                        <td colSpan={11}>Loading OTPs...</td>
+                        <td colSpan={12}>Loading OTPs...</td>
                       </tr>
                     ) : null}
 
                     {!iocOtpsLoading && !iocOtps.length ? (
                       <tr>
-                        <td colSpan={11}>No OTPs found.</td>
+                        <td colSpan={12}>No OTPs found.</td>
                       </tr>
                     ) : null}
 
                     {!iocOtpsLoading
-                      ? iocOtps.map((item) => {
+                      ? iocOtps.map((item, index) => {
                           const isPending = String(item.status || "PENDING").toUpperCase() === "PENDING";
                           return (
                             <tr key={item.id}>
+                              <td>{index + 1}</td>
                               <td>{item.created_at_formatted}</td>
                               <td>{item.driver_name || "-"}</td>
                               <td>{item.customer_name || "-"}</td>
@@ -3612,6 +3617,7 @@ function Dashboard({ authUser, onSignOut }) {
                     <table className="ioc-table">
                       <thead>
                         <tr>
+                          <th>S.No</th>
                           <th>Sale ID</th>
                           <th>Date / Time</th>
                           <th>Customer</th>
@@ -3626,10 +3632,11 @@ function Dashboard({ authUser, onSignOut }) {
                       </thead>
                       <tbody>
                         {!salesReportData?.salesList?.length ? (
-                          <tr><td colSpan={10} style={{ textAlign: "center", padding: "1.5rem" }}>No sales records found for this period.</td></tr>
+                          <tr><td colSpan={11} style={{ textAlign: "center", padding: "1.5rem" }}>No sales records found for this period.</td></tr>
                         ) : (
-                          salesReportData.salesList.map((s) => (
+                          salesReportData.salesList.map((s, index) => (
                             <tr key={s.id}>
+                              <td>{index + 1}</td>
                               <td>#{s.id}</td>
                               <td>{s.date_formatted}</td>
                               <td>{s.customer_name || "-"}</td>
@@ -3866,11 +3873,17 @@ function Dashboard({ authUser, onSignOut }) {
                 </div>
 
                 <div className="reports-table-card">
-                  <h4 style={{ margin: 0 }}>OTP Verifications ({otpReportData?.filter || "Today"})</h4>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap" }}>
+                    <h4 style={{ margin: 0 }}>OTP Verifications ({otpReportData?.filter || "Today"})</h4>
+                    <span className="muted" style={{ fontSize: "0.85rem" }}>
+                      Showing {otpReportData?.otpsList?.length || 0} of {otpReportData?.summary?.total_otps || 0} records
+                    </span>
+                  </div>
                   <div className="ioc-table-wrap">
                     <table className="ioc-table">
                       <thead>
                         <tr>
+                          <th>S.No</th>
                           <th>Date / Time</th>
                           <th>Driver</th>
                           <th>Customer</th>
@@ -3884,10 +3897,11 @@ function Dashboard({ authUser, onSignOut }) {
                       </thead>
                       <tbody>
                         {!otpReportData?.otpsList?.length ? (
-                          <tr><td colSpan={9} style={{ textAlign: "center", padding: "1.5rem" }}>No OTP records found for this period.</td></tr>
+                          <tr><td colSpan={10} style={{ textAlign: "center", padding: "1.5rem" }}>No OTP records found for this period.</td></tr>
                         ) : (
-                          otpReportData.otpsList.map((o) => (
+                          otpReportData.otpsList.map((o, index) => (
                             <tr key={o.id}>
+                              <td>{index + 1}</td>
                               <td>{o.date_formatted}</td>
                               <td>{o.driver_name || "-"}</td>
                               <td><strong>{o.customer_name || "-"}</strong></td>
