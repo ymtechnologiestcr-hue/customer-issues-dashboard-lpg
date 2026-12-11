@@ -3341,18 +3341,37 @@ function Dashboard({ authUser, onSignOut }) {
               <div className="customers-directory-list">
                 {!customerDirectoryLoading && !customerDirectory.length ? <p className="muted">No customers found.</p> : null}
 
-                {customerDirectory.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`customers-directory-item ${Number(selectedDashboardCustomerId) === Number(item.id) ? "active" : ""}`}
-                    onClick={() => setSelectedDashboardCustomerId(Number(item.id))}
-                  >
-                    <p className="customers-directory-name">{item.name || "Customer"}</p>
-                    <p className="customers-directory-meta">{item.consumer_number || "-"}</p>
-                    <p className="customers-directory-meta">{item.phone || "-"}</p>
-                  </button>
-                ))}
+                {customerDirectory.map((item) => {
+                  const isNewCustomer =
+                    item.customer_type === "NEW" || item.customerType === "NEW";
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`customers-directory-item ${Number(selectedDashboardCustomerId) === Number(item.id) ? "active" : ""}`}
+                      onClick={() => setSelectedDashboardCustomerId(Number(item.id))}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", width: "100%" }}>
+                        <p className="customers-directory-name">{item.name || "Customer"}</p>
+                        <span
+                          style={{
+                            fontSize: "0.68rem",
+                            fontWeight: 700,
+                            padding: "2px 8px",
+                            borderRadius: "999px",
+                            background: isNewCustomer ? "#FEF3C7" : "#DBEAFE",
+                            color: isNewCustomer ? "#92400E" : "#1E40AF",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {isNewCustomer ? "NEW" : "EXISTING"}
+                        </span>
+                      </div>
+                      <p className="customers-directory-meta">{item.consumer_number || "-"}</p>
+                      <p className="customers-directory-meta">{item.phone || "-"}</p>
+                    </button>
+                  );
+                })}
               </div>
             </aside>
 
@@ -3366,7 +3385,32 @@ function Dashboard({ authUser, onSignOut }) {
               {customerDashboardDetails && !customerDashboardLoading ? (
                 <>
                   <article className="customer-profile-panel">
-                    <h3>Customer Details</h3>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", marginBottom: "12px" }}>
+                      <h3 style={{ margin: 0 }}>Customer Details</h3>
+                      <span
+                        style={{
+                          fontSize: "0.75rem",
+                          fontWeight: 700,
+                          padding: "4px 12px",
+                          borderRadius: "999px",
+                          background:
+                            customerDashboardDetails.profile?.customer_type === "NEW" ||
+                            customerDashboardDetails.profile?.customerType === "NEW"
+                              ? "#FEF3C7"
+                              : "#DBEAFE",
+                          color:
+                            customerDashboardDetails.profile?.customer_type === "NEW" ||
+                            customerDashboardDetails.profile?.customerType === "NEW"
+                              ? "#92400E"
+                              : "#1E40AF",
+                        }}
+                      >
+                        {customerDashboardDetails.profile?.customer_type === "NEW" ||
+                        customerDashboardDetails.profile?.customerType === "NEW"
+                          ? "New Customer (First Purchase Pending)"
+                          : "Existing Customer"}
+                      </span>
+                    </div>
                     <div className="customer-profile-grid">
                       <div>
                         <label>Name</label>

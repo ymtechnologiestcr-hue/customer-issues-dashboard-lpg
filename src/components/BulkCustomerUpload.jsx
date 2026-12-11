@@ -42,6 +42,9 @@ export default function BulkCustomerUpload({ onUploadComplete }) {
   return (
     <div className="bulk-upload-container">
       <h3 className="bulk-upload-title">Bulk Upload Customers</h3>
+      <p style={{ margin: "0 0 10px", fontSize: "0.82rem", color: "#475569" }}>
+        Customers imported via Excel bulk upload are marked as <strong>Existing</strong> customers.
+      </p>
       <div className="bulk-upload-form">
         <input
           type="file"
