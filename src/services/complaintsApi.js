@@ -303,3 +303,51 @@ export const fetchOtpVerificationReport = async ({ timeframe = "day", startDate,
   return response.data?.data || null;
 };
 
+// --- IOC Pending Booking Excel Integration (DA-16) -----------------------
+export const previewIocPendingBookingExcel = async (file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await api.post("/customer-dashboard/ioc-bookings/preview", formData, {
+    timeout: 60000,
+  });
+  return response.data?.data || null;
+};
+
+export const uploadIocPendingBookingExcel = async (file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await api.post("/customer-dashboard/ioc-bookings/upload", formData, {
+    timeout: 60000,
+  });
+  return response.data || null;
+};
+
+export const fetchIocPendingBookings = async ({ status = "ALL", search = "" } = {}) => {
+  const response = await api.get("/customer-dashboard/ioc-bookings", {
+    params: {
+      status: status || "ALL",
+      search: search || undefined,
+    },
+  });
+  return (
+    response.data?.data || {
+      summary: {
+        totalBookings: 0,
+        pendingBookings: 0,
+        deliveredBookings: 0,
+        totalUploads: 0,
+        uploadedToday: false,
+        lastUploadAt: null,
+      },
+      bookings: [],
+      uploads: [],
+    }
+  );
+};
+
+export const fetchIocBookingUploadHistory = async () => {
+  const response = await api.get("/customer-dashboard/ioc-bookings/history");
+  return response.data?.data || [];
+};
+
+
