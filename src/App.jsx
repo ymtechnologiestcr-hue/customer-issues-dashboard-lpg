@@ -43,6 +43,7 @@ import {
 import Login from "./components/Login";
 import BulkCustomerUpload from "./components/BulkCustomerUpload";
 import IocPendingBookingUpload from "./components/IocPendingBookingUpload";
+import DacUpdateModal from "./components/DacUpdateModal";
 
 const SIDEBAR_ITEMS = [
   "Dashboard",
@@ -3327,81 +3328,14 @@ function Dashboard({ authUser, onSignOut }) {
           </section>
         ) : null}
 
-        {otpConfirmTarget ? (
-          <div
-            className="modal-backdrop"
-            role="presentation"
-            onMouseDown={() => {
-              if (!otpUpdating) setOtpConfirmTarget(null);
-            }}
-          >
-            <section
-              className="assign-driver-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="ioc-otp-confirm-title"
-              style={{ maxWidth: "460px", width: "100%" }}
-              onMouseDown={(event) => event.stopPropagation()}
-            >
-              <div className="modal-title-row">
-                <div>
-                  <h2 id="ioc-otp-confirm-title">Confirm IOC OTP Update</h2>
-                </div>
-                <button
-                  type="button"
-                  className="modal-close-btn"
-                  disabled={otpUpdating}
-                  onClick={() => setOtpConfirmTarget(null)}
-                >
-                  X
-                </button>
-              </div>
-
-              <div className="assign-complaint-summary" style={{ marginTop: "0.9rem" }}>
-                <p style={{ margin: "0 0 0.65rem", color: "#2f2621", fontWeight: 500 }}>
-                  Are you sure you want to update the IOC OTP details for the following customer?
-                </p>
-                <div style={{ display: "grid", gap: "0.35rem", fontSize: "0.92rem" }}>
-                  <div>
-                    <span style={{ color: "#6c635b", fontWeight: 600 }}>Customer Name: </span>
-                    <strong style={{ display: "inline", color: "#2f2621" }}>
-                      {otpConfirmTarget.customer_name || "-"}
-                    </strong>
-                  </div>
-                  <div>
-                    <span style={{ color: "#6c635b", fontWeight: 600 }}>Consumer Number: </span>
-                    <strong style={{ display: "inline", color: "#2f2621" }}>
-                      {otpConfirmTarget.consumer_number || "-"}
-                    </strong>
-                  </div>
-                </div>
-                <p style={{ margin: "0.75rem 0 0", fontSize: "0.84rem", color: "#6c635b" }}>
-                  Please verify the customer details before confirming.
-                </p>
-              </div>
-
-              <div className="modal-actions" style={{ display: "flex", justifyContent: "flex-end", gap: "0.6rem" }}>
-                <button
-                  type="button"
-                  className="secondary-btn"
-                  disabled={otpUpdating}
-                  onClick={() => setOtpConfirmTarget(null)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="primary-btn"
-                  style={{ background: "#ff5f1f", color: "#fff" }}
-                  disabled={otpUpdating}
-                  onClick={handleConfirmOtpUpdate}
-                >
-                  {otpUpdating ? "Updating..." : "Confirm Update"}
-                </button>
-              </div>
-            </section>
-          </div>
-        ) : null}
+        <DacUpdateModal
+          target={otpConfirmTarget}
+          updating={otpUpdating}
+          onCancel={() => {
+            if (!otpUpdating) setOtpConfirmTarget(null);
+          }}
+          onConfirm={handleConfirmOtpUpdate}
+        />
 
         {activeMenu === "Customers" ? (
           <>
