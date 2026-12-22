@@ -191,6 +191,11 @@ export const fetchIocOtps = async ({ status, date, driverId } = {}) => {
   return response.data?.data || [];
 };
 
+export const fetchIocOtpDetails = async (otpId) => {
+  const response = await api.get(`/ioc-otps/${otpId}/details`);
+  return response.data?.data || null;
+};
+
 export const markOtpSent = async (otpId) => {
   const response = await api.patch(`/ioc-otps/${otpId}/mark-sent`);
   return response.data;
