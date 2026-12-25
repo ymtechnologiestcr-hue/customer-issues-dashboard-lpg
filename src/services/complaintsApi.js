@@ -355,4 +355,26 @@ export const fetchIocBookingUploadHistory = async () => {
   return response.data?.data || [];
 };
 
+// --- Basic Safety Check (Req 16) ----------------------------------------
+export const fetchBasicSafetyChecks = async ({ search = "", startDate = "", endDate = "" } = {}) => {
+  const response = await api.get("/safety-checks", {
+    params: {
+      search: search || undefined,
+      startDate: startDate || undefined,
+      endDate: endDate || undefined,
+    },
+  });
+  return response.data?.data || [];
+};
+
+export const createBasicSafetyCheck = async (payload) => {
+  const response = await api.post("/safety-checks", payload);
+  return response.data;
+};
+
+export const deleteBasicSafetyCheck = async (id) => {
+  const response = await api.delete(`/safety-checks/${id}`);
+  return response.data;
+};
+
 

@@ -44,6 +44,7 @@ import Login from "./components/Login";
 import BulkCustomerUpload from "./components/BulkCustomerUpload";
 import IocPendingBookingUpload from "./components/IocPendingBookingUpload";
 import DacUpdateModal from "./components/DacUpdateModal";
+import BasicSafetyCheck from "./components/BasicSafetyCheck";
 
 const SIDEBAR_ITEMS = [
   "Dashboard",
@@ -53,6 +54,7 @@ const SIDEBAR_ITEMS = [
   "Name Change",
   "PR Penalty",
   "IOC OTPs",
+  "Basic Safety Check",
   "Customers",
   "Reports",
 ];
@@ -109,6 +111,12 @@ const SIDEBAR_ICONS = {
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"></path>
       <circle cx="16.5" cy="7.5" r=".5" fill="currentColor"></circle>
+    </svg>
+  ),
+  "Basic Safety Check": (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"></path>
+      <path d="m9 12 2 2 4-4"></path>
     </svg>
   ),
   Customers: (
@@ -288,6 +296,8 @@ const mapTransferLookup = (record) => {
       : record.deposit_liability !== undefined && record.deposit_liability !== null
       ? { depositLiability: String(record.deposit_liability) }
       : {}),
+    hasActiveTransfer: Boolean(record.hasActiveTransfer),
+    transferStatus: record.transferStatus || null,
   };
 };
 
@@ -1408,6 +1418,12 @@ function Dashboard({ authUser, onSignOut }) {
   const handleSendTransferRequest = async () => {
     if (!transferForm.existingCustomerId) {
       setErrorMessage("Please lookup and select an existing customer first.");
+      return;
+    }
+    if (transferForm.hasActiveTransfer) {
+      setErrorMessage(
+        `This customer already has a ${transferForm.transferStatus || "PENDING/APPROVED"} transfer. Multiple transfers are blocked — use New Connection for returning customers.`
+      );
       return;
     }
     if (!transferForm.newCustomerName.trim()) {
@@ -2618,9 +2634,18 @@ function Dashboard({ authUser, onSignOut }) {
               {transferForm.existingCustomerId ? (
                 <div className="loaded-customer-card" style={{ marginBottom: "1.25rem" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <h4 style={{ margin: 0, color: "#166534" }}>✓ Existing Customer Verified</h4>
-                    <span className="payment-chip paid">Ready for Transfer</span>
+                    <h4 style={{ margin: 0, color: transferForm.hasActiveTransfer ? "#991b1b" : "#166534" }}>
+                      {transferForm.hasActiveTransfer ? "⚠ Already Transferred" : "✓ Existing Customer Verified"}
+                    </h4>
+                    <span className={`payment-chip ${transferForm.hasActiveTransfer ? "pending" : "paid"}`}>
+                      {transferForm.hasActiveTransfer ? `Blocked (${transferForm.transferStatus || "ACTIVE"})` : "Ready for Transfer"}
+                    </span>
                   </div>
+                  {transferForm.hasActiveTransfer ? (
+                    <p style={{ margin: "0.5rem 0 0", color: "#991b1b", fontSize: "0.875rem", fontWeight: 600 }}>
+                      Multiple transfers are not allowed for the same customer. For returning customers, please create a New Connection instead.
+                    </p>
+                  ) : null}
                   <div className="customer-profile-grid" style={{ marginTop: "0.75rem" }}>
                     <div>
                       <label>Customer Name</label>
@@ -2750,8 +2775,8 @@ function Dashboard({ authUser, onSignOut }) {
               ) : null}
 
               <div className="transfer-actions">
-                <button type="button" className="primary-btn" disabled={transferSubmitting} onClick={handleSendTransferRequest}>
-                  {transferSubmitting ? "Sending..." : "Send to Manager & Cashier"}
+                <button type="button" className="primary-btn" disabled={transferSubmitting || Boolean(transferForm.hasActiveTransfer)} onClick={handleSendTransferRequest}>
+                  {transferForm.hasActiveTransfer ? "Transfer Blocked" : transferSubmitting ? "Sending..." : "Send to Manager & Cashier"}
                 </button>
               </div>
             </article>
@@ -3564,6 +3589,8 @@ function Dashboard({ authUser, onSignOut }) {
           </section>
           </>
         ) : null}
+
+        {activeMenu === "Basic Safety Check" ? <BasicSafetyCheck /> : null}
 
         {activeMenu === "Reports" ? (
           <section className="reports-section" style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
