@@ -374,6 +374,7 @@ function Dashboard({ authUser, onSignOut }) {
 
   const [prPenaltyForm, setPrPenaltyForm] = useState(DEFAULT_PR_PENALTY_FORM);
   const [prPenaltySubmitting, setPrPenaltySubmitting] = useState(false);
+  const penaltyLookupId = useRef(0);
   const [prPenaltyLookupLoading, setPrPenaltyLookupLoading] = useState(false);
   const [recentPenalties, setRecentPenalties] = useState([]);
   const [recentPenaltiesLoading, setRecentPenaltiesLoading] = useState(false);
@@ -634,32 +635,11 @@ function Dashboard({ authUser, onSignOut }) {
   }, [nameChangeForm.consumerNumber]);
 
   useEffect(() => {
-    const consumerNumber = prPenaltyForm.consumerNumber.trim();
-    if (!consumerNumber) return;
-
-    const timer = setTimeout(async () => {
-      setPrPenaltyLookupLoading(true);
-      try {
-        const record = await lookupPenaltyCustomer({ consumerNumber });
-        const mapped = mapPenaltyLookup(record);
-        if (mapped) {
-          setPrPenaltyForm((previous) => ({
-            ...previous,
-            ...mapped,
-          }));
-          setErrorMessage("");
-        }
-      } catch (error) {
-        if (error?.response?.status !== 404) {
-          setErrorMessage(error?.response?.data?.message || "Failed to lookup customer for penalty.");
-        }
-      } finally {
-        setPrPenaltyLookupLoading(false);
-      }
-    }, 350);
-
+    const identifier = prPenaltyForm.consumerNumber.trim();
+    if (!identifier || prPenaltyForm.customerId) return;
+    const timer = setTimeout(() => triggerPenaltyLookup(false), 350);
     return () => clearTimeout(timer);
-  }, [prPenaltyForm.consumerNumber]);
+  }, [prPenaltyForm.consumerNumber, prPenaltyForm.customerId]);
 
 
   useEffect(() => {
@@ -1063,6 +1043,8 @@ function Dashboard({ authUser, onSignOut }) {
     }
 
     if (field === "pr-penalty") {
+      penaltyLookupId.current++;
+      setPrPenaltyLookupLoading(false);
       setPrPenaltyForm((previous) => ({
         ...previous,
         customerName: name,
@@ -1110,10 +1092,13 @@ function Dashboard({ authUser, onSignOut }) {
   };
 
   const handlePrPenaltyCustomerNameChange = (event) => {
+    penaltyLookupId.current++;
+    setPrPenaltyLookupLoading(false);
     const value = event.target.value;
     setPrPenaltyForm((previous) => ({
       ...previous,
       customerName: value,
+      consumerNumber: "",
       customerId: null,
     }));
     searchCustomerNameSuggestions("pr-penalty", value);
@@ -1158,23 +1143,15 @@ function Dashboard({ authUser, onSignOut }) {
   const handlePrPenaltyInputChange = (event) => {
     const { name, value } = event.target;
 
-    setPrPenaltyForm((previous) => {
-      const next = {
-        ...previous,
-        [name]: value,
-      };
-
-      if (name === "consumerNumber") {
-        next.customerId = null;
-        if (!value.trim()) {
-          next.customerName = "";
-        }
-      } else if (name === "customerName") {
-        next.customerId = null;
-      }
-
-      return next;
-    });
+    if (name === "consumerNumber") {
+      penaltyLookupId.current++;
+      setPrPenaltyLookupLoading(false);
+      setErrorMessage("");
+      setSuccessMessage("");
+      setPrPenaltyForm(prev => ({ ...prev, consumerNumber: value, customerName: "", customerId: null }));
+    } else {
+      setPrPenaltyForm(prev => ({ ...prev, [name]: value }));
+    }
   };
 
   const handleNameChangeDocumentUpload = async (event) => {
@@ -1391,27 +1368,24 @@ function Dashboard({ authUser, onSignOut }) {
     }
   };
 
-  const triggerPenaltyLookup = async () => {
-    const num = prPenaltyForm.consumerNumber.trim();
-    if (!num) {
-      setErrorMessage("Please enter a Consumer Number to search.");
-      return;
-    }
+  const triggerPenaltyLookup = async (manual = true) => {
+    const identifier = prPenaltyForm.consumerNumber.trim();
+    if (!identifier) return;
+    const requestId = ++penaltyLookupId.current;
     setPrPenaltyLookupLoading(true);
     setErrorMessage("");
     try {
-      const record = await lookupPenaltyCustomer({ consumerNumber: num });
-      const mapped = mapPenaltyLookup(record);
-      if (mapped && mapped.customerId) {
-        setPrPenaltyForm((prev) => ({ ...prev, ...mapped }));
-        setSuccessMessage(`Found customer: ${mapped.customerName}`);
-      } else {
-        setErrorMessage(`No customer found with Consumer Number: ${num}`);
-      }
+      const result = mapPenaltyLookup(await lookupPenaltyCustomer({ consumerNumber: identifier }));
+      if (requestId !== penaltyLookupId.current || !result?.customerId) return;
+      setPrPenaltyForm(prev => ({
+        ...prev, customerId: result.customerId, customerName: result.customerName,
+      }));
     } catch (error) {
-      setErrorMessage(error?.response?.data?.message || "Customer not found.");
+      if (requestId === penaltyLookupId.current && (manual || error?.response?.status !== 404)) {
+        setErrorMessage(error?.response?.data?.message || "Customer not found.");
+      }
     } finally {
-      setPrPenaltyLookupLoading(false);
+      if (requestId === penaltyLookupId.current) setPrPenaltyLookupLoading(false);
     }
   };
 
@@ -1500,7 +1474,7 @@ function Dashboard({ authUser, onSignOut }) {
 
   const handleRecordPenalty = async () => {
     if (!prPenaltyForm.customerId) {
-      setErrorMessage("Please enter valid consumer number or select customer.");
+      setErrorMessage("Enter a valid consumer number or phone number, or select a customer by name.");
       return;
     }
 
@@ -1509,6 +1483,11 @@ function Dashboard({ authUser, onSignOut }) {
       return;
     }
 
+    const quantity = Number(prPenaltyForm.quantity);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+      setErrorMessage("Enter a whole quantity between 1 and 10.");
+      return;
+    }
     const amount = Number(prPenaltyForm.penaltyAmount);
     if (!Number.isFinite(amount) || amount < 0) {
       setErrorMessage("Amount must be 0 or greater.");
@@ -1524,17 +1503,21 @@ function Dashboard({ authUser, onSignOut }) {
         penaltyReason: prPenaltyForm.penaltyReason,
         penaltyAmount: amount,
         transactionType: prPenaltyForm.transactionType,
-        quantity: Number(prPenaltyForm.quantity) || 1,
+        quantity,
       });
 
-      setSuccessMessage(
-        prPenaltyForm.transactionType === "REPLACEMENT"
-          ? "PR replacement recorded successfully (Normal PR -1, Defective PR +1)."
-          : "PR penalty recorded successfully (Normal PR -1)."
-      );
+      const action = prPenaltyForm.transactionType === "REPLACEMENT" ? "replacement" : "penalty";
+      const saved = `PR ${action} recorded for ${prPenaltyForm.customerName} (quantity ${quantity}).`;
+      setSuccessMessage(saved);
+      penaltyLookupId.current++;
+      setPrPenaltyLookupLoading(false);
       setPrPenaltyForm(DEFAULT_PR_PENALTY_FORM);
-      setRecentPenalties(await fetchRecentPenalties());
-      await loadPrStock();
+      const [recent] = await Promise.allSettled([fetchRecentPenalties(), loadPrStock()]);
+      if (recent.status === "fulfilled") {
+        setRecentPenalties(recent.value);
+      } else {
+        setSuccessMessage(`${saved} Refresh to see the latest entries.`);
+      }
     } catch (error) {
       setErrorMessage(error?.response?.data?.message || "Failed to record penalty/replacement.");
     } finally {
@@ -3008,7 +2991,7 @@ function Dashboard({ authUser, onSignOut }) {
 
               <div className="pr-penalty-fields two-column" style={{ marginTop: "0.75rem" }}>
                 <div>
-                  <label>Consumer Number *</label>
+                  <label>Consumer Number or Phone Number *</label>
                   <div style={{ display: "flex", gap: "0.5rem" }}>
                     <input
                       name="consumerNumber"
@@ -3021,7 +3004,7 @@ function Dashboard({ authUser, onSignOut }) {
                     <button
                       type="button"
                       className="secondary-btn"
-                      onClick={triggerPenaltyLookup}
+                      onClick={() => triggerPenaltyLookup()}
                       disabled={prPenaltyLookupLoading || !prPenaltyForm.consumerNumber.trim()}
                     >
                       {prPenaltyLookupLoading ? "..." : "🔍"}
@@ -3075,7 +3058,7 @@ function Dashboard({ authUser, onSignOut }) {
                     type="number"
                     min="1"
                     max="10"
-                    value={prPenaltyForm.quantity || "1"}
+                    value={prPenaltyForm.quantity}
                     onChange={handlePrPenaltyInputChange}
                   />
                 </div>
@@ -3104,7 +3087,7 @@ function Dashboard({ authUser, onSignOut }) {
                 <button
                   type="button"
                   className="primary-btn"
-                  disabled={prPenaltySubmitting}
+                  disabled={prPenaltySubmitting || prPenaltyLookupLoading}
                   onClick={handleRecordPenalty}
                 >
                   {prPenaltySubmitting
