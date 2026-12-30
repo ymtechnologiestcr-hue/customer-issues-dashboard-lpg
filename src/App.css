@@ -447,6 +447,11 @@ select {
   color: #1f6c34;
 }
 
+.chip-status.rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
 .action-btn {
   border-radius: 0.45rem;
   border: 1px solid #ddd5cf;

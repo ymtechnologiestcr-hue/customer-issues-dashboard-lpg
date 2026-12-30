@@ -278,6 +278,7 @@ const getDashboardStatusClass = (status) => {
   if (text.includes("ASSIGNED")) return "assigned";
   if (text.includes("IN PROGRESS")) return "in-progress";
   if (text.includes("RESOLVED") || text.includes("CLOSED") || text.includes("PAID")) return "resolved";
+  if (text.includes("REJECT")) return "rejected";
   return "pending";
 };
 
@@ -2015,6 +2016,7 @@ function Dashboard({ authUser, onSignOut }) {
                 <option value="ASSIGNED_TO_DELIVERY_BOY">Assigned To Delivery Boy</option>
                 <option value="IN_PROGRESS">In Progress</option>
                 <option value="RESOLVED">Resolved</option>
+                <option value="REJECTED">Rejected</option>
               </select>
             </div>
 
@@ -2033,6 +2035,11 @@ function Dashboard({ authUser, onSignOut }) {
                     <p className="description-line">{item.description}</p>
                     {item.assigned_to_name || item.assigned_to ? (
                       <p className="assigned-line">Assigned to: {item.assigned_to_name || item.assigned_to}</p>
+                    ) : null}
+                    {String(item.status || "").toUpperCase() === "REJECTED" && (item.rejection_reason || item.rejectionReason) ? (
+                      <p className="assigned-line" style={{ color: "#991b1b" }}>
+                        Rejection reason: {item.rejection_reason || item.rejectionReason}
+                      </p>
                     ) : null}
                     <p className="time-line">{getDaysAgo(item.created_at)}</p>
                   </div>
