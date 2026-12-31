@@ -436,7 +436,12 @@ function Dashboard({ authUser, onSignOut }) {
   const customerDetails = selectedCustomer || {};
 
   const filteredComplaints = useMemo(() => {
+    const seenIds = new Set();
     return complaints.filter((item) => {
+      if (item?.id != null) {
+        if (seenIds.has(item.id)) return false;
+        seenIds.add(item.id);
+      }
       const currentStatus = item.workflow_status || item.status;
       const statusMatched =
         statusFilter === "ALL" || String(currentStatus || "").toUpperCase() === statusFilter;
